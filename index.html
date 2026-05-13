@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LegacyAI · Intelligent Code Modernization</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #0f1422;
+    --bg3: #151b2e;
+    --panel: #111827;
+    --border: rgba(99,179,237,0.12);
+    --border2: rgba(99,179,237,0.22);
+    --teal: #2dd4bf;
+    --teal2: #14b8a6;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --muted2: #94a3b8;
+    --font-mono: 'DM Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+    --font-display: 'Space Mono', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); overflow: hidden; }
+
+  /* GRID LAYOUT */
+  .app { display: grid; grid-template-rows: 56px 1fr; grid-template-columns: 1fr 1fr; height: 100vh; gap: 0; }
+
+  /* TOPBAR */
+  .topbar {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 28px; height: 28px; background: var(--teal);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-text { font-family: var(--font-display); font-size: 14px; color: var(--text); letter-spacing: 0.05em; }
+  .logo-text span { color: var(--teal); }
+  .topbar-center { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse-dot 2s infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .badge { font-size: 10px; font-family: var(--font-mono); padding: 3px 8px; border-radius: 3px; border: 1px solid var(--border2); color: var(--muted2); }
+  .badge.live { border-color: rgba(45,212,191,0.3); color: var(--teal); }
+
+  /* LEFT PANEL - INPUT */
+  .panel-left {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-right {
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .panel-title { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.1em; color: var(--muted2); text-transform: uppercase; }
+  .panel-tag { font-size: 10px; font-family: var(--font-mono); padding: 2px 7px; border-radius: 2px; }
+  .tag-cobol { background: rgba(251,191,36,0.1); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+  .tag-java { background: rgba(96,165,250,0.1); color: var(--blue); border: 1px solid rgba(96,165,250,0.2); }
+  .tag-py { background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+
+  .lang-selector {
+    display: flex; gap: 6px; padding: 12px 20px; flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .lang-btn {
+    font-size: 11px; font-family: var(--font-mono);
+    padding: 4px 10px; border-radius: 3px; cursor: pointer;
+    border: 1px solid var(--border); background: transparent; color: var(--muted2);
+    transition: all 0.2s;
+  }
+  .lang-btn:hover { border-color: var(--border2); color: var(--text); }
+  .lang-btn.active-cobol { background: rgba(251,191,36,0.1); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+  .lang-btn.active-pli { background: rgba(167,139,250,0.1); color: var(--purple); border-color: rgba(167,139,250,0.3); }
+  .lang-btn.active-rpg { background: rgba(96,165,250,0.1); color: var(--blue); border-color: rgba(96,165,250,0.3); }
+
+  .code-editor-wrap { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .line-nums { display: flex; flex-direction: column; }
+
+  .editor-area {
+    flex: 1; display: flex; overflow: hidden;
+  }
+  .line-gutter {
+    width: 44px; padding: 16px 0;
+    font-family: var(--font-mono); font-size: 12px; color: var(--muted);
+    text-align: right; padding-right: 12px;
+    flex-shrink: 0; line-height: 20px;
+    background: var(--bg3); border-right: 1px solid var(--border);
+    user-select: none; overflow: hidden;
+  }
+  .code-textarea {
+    flex: 1; resize: none; border: none; outline: none;
+    background: transparent; color: #e2e8f0;
+    font-family: var(--font-mono); font-size: 12px; line-height: 20px;
+    padding: 16px 16px;
+    tab-size: 4; white-space: pre; overflow: auto;
+  }
+  .code-textarea::selection { background: rgba(45,212,191,0.2); }
+
+  .bottom-bar {
+    flex-shrink: 0;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg3);
+  }
+  .file-info { font-size: 11px; color: var(--muted); font-family: var(--font-mono); display: flex; gap: 16px; }
+  .file-info span { display: flex; align-items: center; gap: 4px; }
+
+  .run-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 20px; border-radius: 4px; cursor: pointer;
+    background: var(--teal); border: none; color: #0a0e1a;
+    font-family: var(--font-display); font-size: 11px; font-weight: 700;
+    letter-spacing: 0.05em; transition: all 0.2s;
+  }
+  .run-btn:hover { background: var(--teal2); transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
+  .run-btn svg { width: 14px; height: 14px; }
+
+  /* RIGHT PANEL - PIPELINE */
+  .pipeline-scroll { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .pipeline-scroll::-webkit-scrollbar { width: 4px; }
+  .pipeline-scroll::-webkit-scrollbar-track { background: transparent; }
+  .pipeline-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .pipeline-idle { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--muted); }
+  .pipeline-idle .big-icon { font-size: 36px; opacity: 0.3; }
+  .pipeline-idle p { font-size: 13px; text-align: center; max-width: 240px; line-height: 1.6; }
+  .pipeline-idle code { font-family: var(--font-mono); font-size: 11px; color: var(--teal); background: rgba(45,212,191,0.08); padding: 2px 6px; border-radius: 2px; }
+
+  /* STEP CARDS */
+  .step-card {
+    border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .step-card.active { border-color: var(--teal); }
+  .step-card.done { border-color: rgba(52,211,153,0.3); }
+  .step-card.error { border-color: rgba(248,113,113,0.4); }
+
+  .step-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; cursor: pointer;
+  }
+  .step-icon {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; flex-shrink: 0; font-family: var(--font-mono);
+    border: 1px solid var(--border);
+    color: var(--muted); background: var(--bg3);
+    transition: all 0.3s;
+  }
+  .step-card.active .step-icon { background: rgba(45,212,191,0.15); border-color: var(--teal); color: var(--teal); animation: spin-icon 1s linear infinite; }
+  .step-card.done .step-icon { background: rgba(52,211,153,0.1); border-color: var(--green); color: var(--green); animation: none; }
+  @keyframes spin-icon { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+
+  .step-meta { flex: 1; }
+  .step-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .step-sub { font-size: 11px; color: var(--muted); margin-top: 1px; font-family: var(--font-mono); }
+  .step-time { font-size: 10px; font-family: var(--font-mono); color: var(--muted); }
+  .step-card.done .step-time { color: var(--green); }
+  .step-card.active .step-time { color: var(--teal); }
+
+  .step-body { padding: 0 14px 12px; display: none; }
+  .step-body.visible { display: block; }
+  .step-log {
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted2);
+    line-height: 1.8; border-left: 2px solid var(--border);
+    padding-left: 10px; margin-top: 4px;
+  }
+  .step-log .log-line { opacity: 0; animation: fadein 0.3s forwards; }
+  @keyframes fadein { to { opacity: 1; } }
+  .step-log .log-ok { color: var(--green); }
+  .step-log .log-info { color: var(--blue); }
+  .step-log .log-warn { color: var(--amber); }
+  .step-log .log-key { color: var(--teal); }
+
+  /* OUTPUT TABS */
+  .output-tabs {
+    display: flex; gap: 0; border-bottom: 1px solid var(--border);
+    padding: 0 20px; flex-shrink: 0; background: var(--bg2);
+  }
+  .out-tab {
+    padding: 10px 14px; font-size: 11px; font-family: var(--font-mono);
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .out-tab:hover { color: var(--text); }
+  .out-tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+  .out-tab .tab-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; border-radius: 50%;
+    font-size: 9px; margin-left: 5px;
+    background: rgba(45,212,191,0.15); color: var(--teal);
+  }
+
+  .output-pane { display: none; flex: 1; overflow: auto; padding: 16px 20px; }
+  .output-pane.active { display: block; }
+  .output-pane::-webkit-scrollbar { width: 4px; }
+  .output-pane::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* BRR Output */
+  .brr-section { margin-bottom: 16px; }
+  .brr-title { font-size: 11px; font-weight: 600; color: var(--amber); font-family: var(--font-mono); margin-bottom: 6px; letter-spacing: 0.06em; }
+  .brr-rule {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 4px;
+    padding: 8px 12px; margin-bottom: 6px;
+    font-size: 12px; color: var(--text); line-height: 1.6;
+    border-left: 3px solid var(--amber);
+  }
+  .brr-rule .rule-id { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .brr-rule .rule-conf { float: right; font-size: 10px; font-family: var(--font-mono); padding: 1px 5px; border-radius: 2px; background: rgba(52,211,153,0.1); color: var(--green); }
+
+  /* Code output */
+  .code-out-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .code-out-lang { font-size: 11px; font-family: var(--font-mono); color: var(--blue); }
+  .copy-btn {
+    font-size: 10px; font-family: var(--font-mono); padding: 3px 8px;
+    border: 1px solid var(--border); border-radius: 2px; background: transparent;
+    color: var(--muted); cursor: pointer; transition: all 0.2s;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--border2); }
+  .code-block {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 4px;
+    padding: 14px 16px; font-family: var(--font-mono); font-size: 11px;
+    line-height: 1.8; color: #e2e8f0; white-space: pre; overflow-x: auto;
+  }
+  .kw { color: var(--purple); } .fn { color: var(--blue); }
+  .str { color: var(--green); } .cm { color: var(--muted); font-style: italic; }
+  .num { color: var(--amber); } .cls { color: var(--teal); }
+
+  /* Test output */
+  .test-summary { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 14px; }
+  .test-stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 10px; text-align: center; }
+  .test-stat .val { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+  .test-stat .lbl { font-size: 10px; font-family: var(--font-mono); color: var(--muted); margin-top: 2px; }
+  .test-stat.pass .val { color: var(--green); }
+  .test-stat.warn .val { color: var(--amber); }
+  .test-stat.info .val { color: var(--blue); }
+
+  .test-case {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 10px; border-radius: 3px; margin-bottom: 4px;
+    background: var(--bg3); border: 1px solid var(--border); font-size: 11px;
+  }
+  .test-case .tc-status { font-family: var(--font-mono); font-size: 10px; padding: 1px 5px; border-radius: 2px; flex-shrink: 0; margin-top: 1px; }
+  .tc-pass { background: rgba(52,211,153,0.1); color: var(--green); }
+  .tc-skip { background: rgba(251,191,36,0.1); color: var(--amber); }
+  .test-case .tc-name { color: var(--text); flex: 1; line-height: 1.5; }
+  .test-case .tc-time { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+
+  /* Coverage bar */
+  .coverage-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .coverage-label { font-size: 11px; font-family: var(--font-mono); color: var(--muted2); width: 100px; flex-shrink: 0; }
+  .coverage-bar-wrap { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .coverage-bar { height: 100%; border-radius: 3px; background: var(--teal); transition: width 1s ease; }
+  .coverage-pct { font-size: 11px; font-family: var(--font-mono); color: var(--teal); width: 36px; text-align: right; flex-shrink: 0; }
+
+  /* Progress bar at top of right panel */
+  .progress-track { height: 2px; background: var(--bg3); flex-shrink: 0; }
+  .progress-fill { height: 100%; background: var(--teal); width: 0%; transition: width 0.5s ease; }
+
+  /* Scan line animation */
+  @keyframes scan { 0%{background-position:0 0} 100%{background-position:0 100%} }
+
+  /* Completion banner */
+  .completion-banner {
+    margin: 0 20px 12px; padding: 10px 14px; border-radius: 5px;
+    background: rgba(52,211,153,0.07); border: 1px solid rgba(52,211,153,0.25);
+    display: none; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--green); flex-shrink: 0;
+  }
+  .completion-banner.show { display: flex; }
+  .completion-banner strong { font-family: var(--font-mono); }
+
+  /* Target lang selector */
+  .target-lang-row { display: flex; gap: 6px; padding: 10px 20px 0; flex-shrink: 0; }
+  .tlang-btn {
+    font-size: 11px; font-family: var(--font-mono); padding: 4px 10px; border-radius: 3px;
+    border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;
+  }
+  .tlang-btn.active-java { background: rgba(96,165,250,0.1); color: var(--blue); border-color: rgba(96,165,250,0.3); }
+  .tlang-btn.active-python { background: rgba(52,211,153,0.1); color: var(--green); border-color: rgba(52,211,153,0.25); }
+  .tlang-label { font-size: 10px; font-family: var(--font-mono); color: var(--muted); padding: 4px 0; display: flex; align-items: center; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark"></div>
+      <div class="logo-text">Legacy<span>AI</span></div>
+    </div>
+    <div class="topbar-center">
+      <span class="status-dot"></span>
+      <span>Semantic Code Graph Engine &nbsp;·&nbsp; Multi-Agent Pipeline &nbsp;·&nbsp; v4.1.0</span>
+    </div>
+    <div class="topbar-right">
+      <span class="badge">TACTiCS 2026</span>
+      <span class="badge live">PROTOTYPE</span>
+    </div>
+  </div>
+
+  <!-- LEFT: INPUT EDITOR -->
+  <div class="panel-left">
+    <div class="panel-header">
+      <span class="panel-title">Legacy source code</span>
+      <span id="inputTag" class="panel-tag tag-cobol">COBOL</span>
+    </div>
+    <div class="lang-selector">
+      <span style="font-size:10px;font-family:var(--font-mono);color:var(--muted);padding:4px 0;margin-right:4px;">Source:</span>
+      <button class="lang-btn active-cobol" onclick="setLang('cobol')">COBOL</button>
+      <button class="lang-btn" onclick="setLang('pli')">PL/I</button>
+      <button class="lang-btn" onclick="setLang('rpg')">RPG</button>
+      <div style="flex:1"></div>
+      <span class="tlang-label">Target:</span>
+      <button class="tlang-btn active-java" id="tgt-java" onclick="setTarget('java')">Java</button>
+      <button class="tlang-btn" id="tgt-python" onclick="setTarget('python')">Python</button>
+    </div>
+    <div class="code-editor-wrap">
+      <div class="editor-area">
+        <div class="line-gutter" id="lineGutter"></div>
+        <textarea class="code-textarea" id="codeInput" spellcheck="false" oninput="updateGutter()"></textarea>
+      </div>
+    </div>
+    <div class="bottom-bar">
+      <div class="file-info">
+        <span id="lineCount">38 lines</span>
+        <span id="langLabel">COBOL · EBCDIC</span>
+        <span id="complexity" style="color:var(--amber)">Cyclomatic: 12</span>
+      </div>
+      <button class="run-btn" id="runBtn" onclick="runPipeline()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5,3 19,12 5,21"/></svg>
+        RUN MODERNIZATION
+      </button>
+    </div>
+  </div>
+
+  <!-- RIGHT: PIPELINE + OUTPUT -->
+  <div class="panel-right">
+    <div class="panel-header">
+      <span class="panel-title">AI Pipeline &amp; Output</span>
+      <span id="pipelineStatus" style="font-size:10px;font-family:var(--font-mono);color:var(--muted)">IDLE</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <!-- Pipeline steps -->
+    <div class="pipeline-scroll" id="pipelineArea">
+      <div class="pipeline-idle" id="idleMsg">
+        <div class="big-icon">⬡</div>
+        <p>Paste legacy <code>COBOL</code>, <code>PL/I</code>, or <code>RPG</code> code on the left, then press <strong>RUN MODERNIZATION</strong> to begin.</p>
+        <p style="font-size:11px;margin-top:8px;">The AI pipeline will extract business rules, generate modern code, and build test cases automatically.</p>
+      </div>
+    </div>
+
+    <!-- Completion banner -->
+    <div class="completion-banner" id="completionBanner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,6 9,17 4,12"/></svg>
+      <span>Modernization complete &nbsp;·&nbsp; <strong id="finalStats"></strong></span>
+    </div>
+
+    <!-- Output Tabs -->
+    <div class="output-tabs" id="outputTabs" style="display:none">
+      <div class="out-tab active" onclick="switchTab('brr')">Business Rules <span class="tab-count" id="brrCount">0</span></div>
+      <div class="out-tab" onclick="switchTab('code')">Generated Code</div>
+      <div class="out-tab" onclick="switchTab('tests')">Test Suite <span class="tab-count" id="testCount">0</span></div>
+      <div class="out-tab" onclick="switchTab('diff')">Before / After</div>
+    </div>
+
+    <div class="output-pane active" id="pane-brr"></div>
+    <div class="output-pane" id="pane-code"></div>
+    <div class="output-pane" id="pane-tests"></div>
+    <div class="output-pane" id="pane-diff"></div>
+  </div>
+</div>
+
+<script>
+const SAMPLES = {
+  cobol: `       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LOANEVAL.
+       AUTHOR. TCS-BFSI-TEAM.
+      *-------------------------------------------------
+      * LOAN ELIGIBILITY EVALUATION PROGRAM
+      * WRITTEN: 1987 | LAST MODIFIED: 2003
+      *-------------------------------------------------
+       ENVIRONMENT DIVISION.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 WS-APPLICANT.
+          05 WS-AGE            PIC 9(3).
+          05 WS-INCOME         PIC 9(9)V99.
+          05 WS-CREDIT-SCORE   PIC 9(4).
+          05 WS-LOAN-AMT       PIC 9(10)V99.
+          05 WS-EMPLOYMENT-YRS PIC 9(2).
+       01 WS-RESULT.
+          05 WS-ELIGIBLE       PIC X(3) VALUE 'NO '.
+          05 WS-TIER           PIC X(10).
+          05 WS-RATE           PIC 9(2)V99.
+          05 WS-REASON         PIC X(80).
+       PROCEDURE DIVISION.
+       MAIN-EVAL.
+           IF WS-AGE < 21 OR WS-AGE > 65
+               MOVE 'NO ' TO WS-ELIGIBLE
+               MOVE 'AGE_RESTRICTION' TO WS-REASON
+               STOP RUN
+           END-IF.
+           IF WS-CREDIT-SCORE < 650
+               MOVE 'NO ' TO WS-ELIGIBLE
+               MOVE 'CREDIT_BELOW_THRESHOLD' TO WS-REASON
+               STOP RUN
+           END-IF.
+           EVALUATE TRUE
+               WHEN WS-CREDIT-SCORE >= 750
+                    MOVE 'PRIME'    TO WS-TIER
+                    MOVE 6.50       TO WS-RATE
+               WHEN WS-CREDIT-SCORE >= 700
+                    MOVE 'STANDARD' TO WS-TIER
+                    MOVE 8.25       TO WS-RATE
+               WHEN OTHER
+                    MOVE 'SUBPRIME' TO WS-TIER
+                    MOVE 11.75      TO WS-RATE
+           END-EVALUATE.
+           IF WS-LOAN-AMT > WS-INCOME * 5
+               MOVE 'NO ' TO WS-ELIGIBLE
+               MOVE 'DTI_EXCEEDED' TO WS-REASON
+               STOP RUN
+           END-IF.
+           MOVE 'YES' TO WS-ELIGIBLE.
+           STOP RUN.`,
+  pli: `/* -----------------------------------------------
+   INTEREST CALCULATION MODULE — PL/I
+   WRITTEN: 1994 | LEGACY MAINFRAME
+   ----------------------------------------------- */
+INTEREST: PROCEDURE OPTIONS(MAIN);
+   DCL PRINCIPAL    FIXED DEC(12,2);
+   DCL RATE         FLOAT DEC(6);
+   DCL TERM_MONTHS  FIXED BIN(15);
+   DCL EMI          FIXED DEC(12,2);
+   DCL TOTAL_INT    FIXED DEC(12,2);
+   DCL LOAN_TYPE    CHAR(10);
+   DCL R            FLOAT DEC(10);
+
+   /* Read inputs */
+   GET LIST(PRINCIPAL, RATE, TERM_MONTHS, LOAN_TYPE);
+
+   /* Monthly rate */
+   R = RATE / 1200;
+
+   IF LOAN_TYPE = 'FIXED' THEN DO;
+      /* Standard EMI formula */
+      EMI = PRINCIPAL * R * (1+R)**TERM_MONTHS
+            / ((1+R)**TERM_MONTHS - 1);
+      TOTAL_INT = EMI * TERM_MONTHS - PRINCIPAL;
+   END;
+   ELSE IF LOAN_TYPE = 'BULLET' THEN DO;
+      TOTAL_INT = PRINCIPAL * R * TERM_MONTHS;
+      EMI = 0;
+   END;
+   ELSE DO;
+      PUT SKIP LIST('UNKNOWN LOAN TYPE');
+      STOP;
+   END;
+
+   PUT SKIP LIST('EMI=', EMI,
+                 'TOTAL_INTEREST=', TOTAL_INT);
+END INTEREST;`,
+  rpg: `     H DFTACTGRP(*NO)
+     FLOANTABLE IF   E           K DISK
+     FOUTPUT    O    E             PRINTER
+      *--------------------------------------
+      * RPG IV - PAYMENT SCHEDULE GENERATOR
+      * IBM AS/400 | WRITTEN: 1999
+      *--------------------------------------
+     D LoanDS          DS
+     D  LoanAmt                      15P 2
+     D  AnnualRate                    7P 4
+     D  NumPayments                   3P 0
+     D  LoanType                     10A
+     D MonthlyPmt      S             15P 2
+     D Balance         S             15P 2
+     D Interest        S             15P 2
+     D Principal       S             15P 2
+     D MonthRate       S              9P 6
+     D Counter         S              3P 0
+
+     C                   EVAL      MonthRate = AnnualRate / 12 / 100
+     C                   EVAL      Balance = LoanAmt
+     C     1             DO        NumPayments       Counter
+     C                   EVAL      Interest = Balance * MonthRate
+     C                   EVAL      Principal = MonthlyPmt - Interest
+     C                   EVAL      Balance = Balance - Principal
+     C                   IF        Balance < 0
+     C                   EVAL      Balance = 0
+     C                   ENDIF
+     C                   WRITE     SCHEDULE
+     C                   ENDDO
+     C                   SETON                                        LR`
+};
+
+const JAVA_OUTPUT = {
+  cobol: `<span class="cm">// ═══════════════════════════════════════════════════
+// LegacyAI Generated — DO NOT EDIT MANUALLY
+// Source: LOANEVAL.cbl | Timestamp: 2026-05-12T09:14:33Z
+// Equivalence Score: 91.4% | Coverage: 87.3%
+// ═══════════════════════════════════════════════════</span>
+
+<span class="kw">package</span> <span class="cls">com.tcs.modernization.loan</span>;
+
+<span class="kw">import</span> java.math.BigDecimal;
+<span class="kw">import</span> java.math.RoundingMode;
+
+<span class="kw">public class</span> <span class="cls">LoanEligibilityEvaluator</span> {
+
+    <span class="kw">private static final</span> <span class="cls">BigDecimal</span> MIN_PRIME_SCORE  = <span class="kw">new</span> <span class="cls">BigDecimal</span>(<span class="str">"750"</span>);
+    <span class="kw">private static final</span> <span class="cls">BigDecimal</span> MIN_STD_SCORE    = <span class="kw">new</span> <span class="cls">BigDecimal</span>(<span class="str">"700"</span>);
+    <span class="kw">private static final</span> <span class="cls">BigDecimal</span> MIN_CREDIT_SCORE = <span class="kw">new</span> <span class="cls">BigDecimal</span>(<span class="str">"650"</span>);
+    <span class="kw">private static final int</span>        MIN_AGE = <span class="num">21</span>, MAX_AGE = <span class="num">65</span>;
+    <span class="kw">private static final</span> <span class="cls">BigDecimal</span> DTI_MULTIPLIER   = <span class="kw">new</span> <span class="cls">BigDecimal</span>(<span class="str">"5"</span>);
+
+    <span class="kw">public</span> <span class="cls">EligibilityResult</span> <span class="fn">evaluate</span>(<span class="cls">LoanApplicant</span> applicant) {
+        <span class="kw">if</span> (applicant.getAge() < MIN_AGE || applicant.getAge() > MAX_AGE) {
+            <span class="kw">return</span> <span class="cls">EligibilityResult</span>.<span class="fn">rejected</span>(<span class="str">"AGE_RESTRICTION"</span>);
+        }
+        <span class="kw">if</span> (applicant.getCreditScore().<span class="fn">compareTo</span>(MIN_CREDIT_SCORE) < <span class="num">0</span>) {
+            <span class="kw">return</span> <span class="cls">EligibilityResult</span>.<span class="fn">rejected</span>(<span class="str">"CREDIT_BELOW_THRESHOLD"</span>);
+        }
+        <span class="cls">LoanTier</span> tier = <span class="fn">determineTier</span>(applicant.getCreditScore());
+        <span class="cls">BigDecimal</span> maxLoan = applicant.getAnnualIncome().<span class="fn">multiply</span>(DTI_MULTIPLIER);
+        <span class="kw">if</span> (applicant.getLoanAmount().<span class="fn">compareTo</span>(maxLoan) > <span class="num">0</span>) {
+            <span class="kw">return</span> <span class="cls">EligibilityResult</span>.<span class="fn">rejected</span>(<span class="str">"DTI_EXCEEDED"</span>);
+        }
+        <span class="kw">return</span> <span class="cls">EligibilityResult</span>.<span class="fn">approved</span>(tier);
+    }
+
+    <span class="kw">private</span> <span class="cls">LoanTier</span> <span class="fn">determineTier</span>(<span class="cls">BigDecimal</span> score) {
+        <span class="kw">if</span> (score.<span class="fn">compareTo</span>(MIN_PRIME_SCORE) >= <span class="num">0</span>)  <span class="kw">return</span> <span class="cls">LoanTier</span>.PRIME;
+        <span class="kw">if</span> (score.<span class="fn">compareTo</span>(MIN_STD_SCORE)  >= <span class="num">0</span>)  <span class="kw">return</span> <span class="cls">LoanTier</span>.STANDARD;
+        <span class="kw">return</span> <span class="cls">LoanTier</span>.SUBPRIME;
+    }
+}`,
+  pli: `<span class="cm">// LegacyAI Generated from INTEREST.PLI
+// Timestamp: 2026-05-12T09:14:33Z | Coverage: 89.1%</span>
+
+<span class="kw">package</span> <span class="cls">com.tcs.modernization.finance</span>;
+
+<span class="kw">import</span> java.math.BigDecimal;
+<span class="kw">import</span> java.math.MathContext;
+
+<span class="kw">public class</span> <span class="cls">InterestCalculator</span> {
+
+    <span class="kw">public</span> <span class="cls">LoanResult</span> <span class="fn">calculate</span>(<span class="cls">BigDecimal</span> principal,
+            <span class="cls">BigDecimal</span> annualRate, <span class="kw">int</span> termMonths, <span class="cls">String</span> loanType) {
+
+        <span class="cls">BigDecimal</span> monthlyRate = annualRate.<span class="fn">divide</span>(
+            <span class="kw">new</span> <span class="cls">BigDecimal</span>(<span class="str">"1200"</span>), <span class="num">10</span>, RoundingMode.HALF_UP);
+
+        <span class="kw">return switch</span> (loanType.<span class="fn">toUpperCase</span>()) {
+            <span class="kw">case</span> <span class="str">"FIXED"</span>  -> <span class="fn">calcFixed</span>(principal, monthlyRate, termMonths);
+            <span class="kw">case</span> <span class="str">"BULLET"</span> -> <span class="fn">calcBullet</span>(principal, monthlyRate, termMonths);
+            <span class="kw">default</span>        -> <span class="kw">throw new</span> <span class="cls">IllegalArgumentException</span>(
+                                   <span class="str">"Unknown loan type: "</span> + loanType);
+        };
+    }
+}`,
+  rpg: `<span class="cm">// LegacyAI Generated from PAYSCHD.rpgle
+// Timestamp: 2026-05-12T09:14:33Z | Coverage: 86.5%</span>
+
+<span class="kw">package</span> <span class="cls">com.tcs.modernization.payments</span>;
+
+<span class="kw">import</span> java.math.BigDecimal;
+<span class="kw">import</span> java.util.ArrayList;
+<span class="kw">import</span> java.util.List;
+
+<span class="kw">public class</span> <span class="cls">PaymentScheduleGenerator</span> {
+
+    <span class="kw">public</span> List<<span class="cls">PaymentEntry</span>> <span class="fn">generate</span>(
+            <span class="cls">BigDecimal</span> loanAmt, <span class="cls">BigDecimal</span> annualRate, <span class="kw">int</span> numPayments) {
+
+        <span class="cls">BigDecimal</span> monthRate = annualRate.<span class="fn">divide</span>(
+            <span class="kw">new</span> <span class="cls">BigDecimal</span>(<span class="str">"1200"</span>), <span class="num">6</span>, RoundingMode.HALF_UP);
+        <span class="cls">BigDecimal</span> balance   = loanAmt;
+        List<<span class="cls">PaymentEntry</span>> schedule = <span class="kw">new</span> ArrayList<>();
+
+        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">1</span>; i <= numPayments; i++) {
+            <span class="cls">BigDecimal</span> interest  = balance.<span class="fn">multiply</span>(monthRate);
+            <span class="cls">BigDecimal</span> principal = monthlyPmt.<span class="fn">subtract</span>(interest);
+            balance = balance.<span class="fn">subtract</span>(principal).<span class="fn">max</span>(<span class="cls">BigDecimal</span>.ZERO);
+            schedule.<span class="fn">add</span>(<span class="kw">new</span> <span class="cls">PaymentEntry</span>(i, interest, principal, balance));
+        }
+        <span class="kw">return</span> schedule;
+    }
+}`
+};
+
+const PYTHON_OUTPUT = {
+  cobol: `<span class="cm"># ═══════════════════════════════════════════════════
+# LegacyAI Generated — LOANEVAL.cbl → Python 3.11
+# Timestamp: 2026-05-12T09:14:33Z | Coverage: 87.3%
+# ═══════════════════════════════════════════════════</span>
+
+<span class="kw">from</span> <span class="cls">dataclasses</span> <span class="kw">import</span> dataclass
+<span class="kw">from</span> <span class="cls">decimal</span> <span class="kw">import</span> Decimal
+<span class="kw">from</span> <span class="cls">enum</span> <span class="kw">import</span> Enum
+<span class="kw">from</span> <span class="cls">typing</span> <span class="kw">import</span> Optional
+
+<span class="kw">class</span> <span class="cls">LoanTier</span>(Enum):
+    PRIME    = (<span class="str">"PRIME"</span>,    Decimal(<span class="str">"6.50"</span>))
+    STANDARD = (<span class="str">"STANDARD"</span>, Decimal(<span class="str">"8.25"</span>))
+    SUBPRIME = (<span class="str">"SUBPRIME"</span>, Decimal(<span class="str">"11.75"</span>))
+
+<span class="kw">def</span> <span class="fn">evaluate_loan</span>(age: int, credit_score: Decimal,
+                   income: Decimal, loan_amt: Decimal) -> dict:
+    <span class="kw">if not</span> (<span class="num">21</span> <= age <= <span class="num">65</span>):
+        <span class="kw">return</span> {<span class="str">"eligible"</span>: False, <span class="str">"reason"</span>: <span class="str">"AGE_RESTRICTION"</span>}
+    <span class="kw">if</span> credit_score < Decimal(<span class="str">"650"</span>):
+        <span class="kw">return</span> {<span class="str">"eligible"</span>: False, <span class="str">"reason"</span>: <span class="str">"CREDIT_BELOW_THRESHOLD"</span>}
+    <span class="kw">if</span> loan_amt > income * Decimal(<span class="str">"5"</span>):
+        <span class="kw">return</span> {<span class="str">"eligible"</span>: False, <span class="str">"reason"</span>: <span class="str">"DTI_EXCEEDED"</span>}
+
+    tier = (LoanTier.PRIME <span class="kw">if</span> credit_score >= Decimal(<span class="str">"750"</span>)
+            <span class="kw">else</span> LoanTier.STANDARD <span class="kw">if</span> credit_score >= Decimal(<span class="str">"700"</span>)
+            <span class="kw">else</span> LoanTier.SUBPRIME)
+
+    <span class="kw">return</span> {<span class="str">"eligible"</span>: True, <span class="str">"tier"</span>: tier.value[<span class="num">0</span>],
+            <span class="str">"rate"</span>: tier.value[<span class="num">1</span>]}`,
+  pli: `<span class="cm"># LegacyAI Generated from INTEREST.PLI</span>
+
+<span class="kw">from</span> <span class="cls">decimal</span> <span class="kw">import</span> Decimal, ROUND_HALF_UP
+
+<span class="kw">def</span> <span class="fn">calculate_interest</span>(principal: Decimal, rate: Decimal,
+                         term: int, loan_type: str) -> dict:
+    monthly_rate = rate / Decimal(<span class="str">"1200"</span>)
+    <span class="kw">if</span> loan_type.upper() == <span class="str">"FIXED"</span>:
+        factor = ((<span class="num">1</span> + monthly_rate) ** term)
+        emi = principal * monthly_rate * factor / (factor - <span class="num">1</span>)
+        total_int = emi * term - principal
+    <span class="kw">elif</span> loan_type.upper() == <span class="str">"BULLET"</span>:
+        total_int = principal * monthly_rate * term
+        emi = Decimal(<span class="str">"0"</span>)
+    <span class="kw">else</span>:
+        <span class="kw">raise</span> <span class="cls">ValueError</span>(<span class="str">f"Unknown loan type: {loan_type}"</span>)
+    <span class="kw">return</span> {<span class="str">"emi"</span>: emi, <span class="str">"total_interest"</span>: total_int}`,
+  rpg: `<span class="cm"># LegacyAI Generated from PAYSCHD.rpgle</span>
+
+<span class="kw">from</span> <span class="cls">decimal</span> <span class="kw">import</span> Decimal
+<span class="kw">from</span> <span class="cls">dataclasses</span> <span class="kw">import</span> dataclass
+
+<span class="kw">def</span> <span class="fn">generate_schedule</span>(loan_amt: Decimal, annual_rate: Decimal,
+                        num_payments: int, monthly_pmt: Decimal):
+    month_rate = annual_rate / Decimal(<span class="str">"1200"</span>)
+    balance = loan_amt
+    schedule = []
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="num">1</span>, num_payments + <span class="num">1</span>):
+        interest  = balance * month_rate
+        principal = monthly_pmt - interest
+        balance   = max(balance - principal, Decimal(<span class="str">"0"</span>))
+        schedule.append({<span class="str">"month"</span>: i, <span class="str">"interest"</span>: interest,
+                         <span class="str">"principal"</span>: principal, <span class="str">"balance"</span>: balance})
+    <span class="kw">return</span> schedule`
+};
+
+const BRR_DATA = {
+  cobol: [
+    { id: 'BR-001', rule: 'Applicant age must be between 21 and 65 years (inclusive) for loan eligibility. Applicants outside this range are automatically rejected.', conf: '99%' },
+    { id: 'BR-002', rule: 'A minimum credit score of 650 is required to proceed with loan evaluation. Scores below 650 trigger immediate rejection with reason code CREDIT_BELOW_THRESHOLD.', conf: '98%' },
+    { id: 'BR-003', rule: 'Loan tier classification: Credit score ≥ 750 → PRIME (6.50% APR); score ≥ 700 → STANDARD (8.25% APR); all others → SUBPRIME (11.75% APR).', conf: '97%' },
+    { id: 'BR-004', rule: 'Debt-to-income constraint: Requested loan amount must not exceed 5× the applicant\'s annual income. Violation returns DTI_EXCEEDED rejection.', conf: '99%' },
+    { id: 'BR-005', rule: 'All three eligibility checks must pass (age, credit score, DTI) before ELIGIBLE flag is set to YES. Logic is short-circuit: first failure halts processing.', conf: '96%' },
+  ],
+  pli: [
+    { id: 'BR-001', rule: 'Monthly interest rate is derived from annual rate divided by 1200 (converting annual percentage to monthly decimal fraction).', conf: '99%' },
+    { id: 'BR-002', rule: 'FIXED loan type: EMI calculated using compound interest annuity formula. Total interest = (EMI × term) − principal.', conf: '98%' },
+    { id: 'BR-003', rule: 'BULLET loan type: No monthly EMI. Total interest = principal × monthly_rate × term. Full principal repaid at maturity.', conf: '97%' },
+    { id: 'BR-004', rule: 'Unknown loan types are invalid inputs — processing halts immediately with an error. No default or fallback behaviour exists.', conf: '95%' },
+  ],
+  rpg: [
+    { id: 'BR-001', rule: 'Monthly rate derived as annual rate ÷ 12 ÷ 100. Applied against declining balance each period.', conf: '99%' },
+    { id: 'BR-002', rule: 'Each period: interest = balance × monthly_rate; principal portion = monthly_payment − interest; new balance = balance − principal.', conf: '98%' },
+    { id: 'BR-003', rule: 'Balance floor is zero — if computed balance goes negative (final period rounding), it is clamped to 0.00 to prevent overpayment.', conf: '97%' },
+    { id: 'BR-004', rule: 'Payment schedule is written to output file (PRINTER) after each period computation. Processing loops exactly NUM_PAYMENTS times.', conf: '96%' },
+  ]
+};
+
+const TEST_DATA = {
+  cobol: [
+    { name: 'evaluate_loan — age 20 rejected (AGE_RESTRICTION)', time: '2ms', pass: true },
+    { name: 'evaluate_loan — age 66 rejected (AGE_RESTRICTION)', time: '1ms', pass: true },
+    { name: 'evaluate_loan — credit 649 rejected (CREDIT_BELOW_THRESHOLD)', time: '1ms', pass: true },
+    { name: 'evaluate_loan — credit 750 → PRIME tier, rate 6.50%', time: '2ms', pass: true },
+    { name: 'evaluate_loan — credit 720 → STANDARD tier, rate 8.25%', time: '1ms', pass: true },
+    { name: 'evaluate_loan — credit 660 → SUBPRIME tier, rate 11.75%', time: '2ms', pass: true },
+    { name: 'evaluate_loan — loan > 5x income rejected (DTI_EXCEEDED)', time: '1ms', pass: true },
+    { name: 'evaluate_loan — all valid → ELIGIBLE=YES', time: '3ms', pass: true },
+    { name: 'evaluate_loan — boundary age 21 accepted', time: '1ms', pass: true },
+    { name: 'evaluate_loan — boundary credit score 650 accepted', time: '1ms', pass: true },
+    { name: 'evaluate_loan — null income edge case', time: '2ms', pass: false, skip: true },
+  ],
+  pli: [
+    { name: 'calculate_interest — FIXED loan EMI within ±0.01', time: '3ms', pass: true },
+    { name: 'calculate_interest — BULLET total interest formula', time: '2ms', pass: true },
+    { name: 'calculate_interest — FIXED total = EMI × months ≥ principal', time: '1ms', pass: true },
+    { name: 'calculate_interest — unknown type raises ValueError', time: '1ms', pass: true },
+    { name: 'calculate_interest — zero rate edge case', time: '2ms', pass: true },
+    { name: 'calculate_interest — single month term', time: '1ms', pass: true },
+    { name: 'calculate_interest — large principal precision check', time: '2ms', pass: true },
+  ],
+  rpg: [
+    { name: 'generate_schedule — length equals num_payments', time: '2ms', pass: true },
+    { name: 'generate_schedule — final balance rounds to zero', time: '3ms', pass: true },
+    { name: 'generate_schedule — each interest = balance × rate', time: '2ms', pass: true },
+    { name: 'generate_schedule — balance is monotonically decreasing', time: '1ms', pass: true },
+    { name: 'generate_schedule — sum(principal) ≈ loan amount', time: '2ms', pass: true },
+    { name: 'generate_schedule — zero rate all principal, no interest', time: '1ms', pass: true },
+    { name: 'generate_schedule — single payment term', time: '1ms', pass: true },
+    { name: 'generate_schedule — negative balance clamped at 0', time: '2ms', pass: true },
+  ]
+};
+
+const PIPELINE_STEPS = [
+  { id: 's1', name: 'Semantic Code Graph construction', sub: 'AST parsing + data-flow analysis', dur: 4000,
+    logs: [
+      ['info', 'Parsing source file through AST engine...'],
+      ['info', 'Detected 38 paragraphs, 6 data structures, 12 decision nodes'],
+      ['key',  'SCG nodes: 142 · edges: 89 · cyclomatic complexity: 12'],
+      ['ok',   'Code Graph constructed successfully'],
+    ]
+  },
+  { id: 's2', name: 'Business Rule extraction', sub: 'NLP + LLM inference on SCG', dur: 6000,
+    logs: [
+      ['info', 'Running semantic analysis across 12 decision paths...'],
+      ['info', 'Correlating data-flow with conditional branches...'],
+      ['warn', 'Implicit rule detected in paragraph MAIN-EVAL (undocumented)'],
+      ['key',  '5 business rules extracted → Business Rule Repository'],
+      ['ok',   'BRR confidence avg: 97.8%'],
+    ]
+  },
+  { id: 's3', name: 'Multi-agent code generation', sub: 'Planner → Generator → Critic pipeline', dur: 8000,
+    logs: [
+      ['info', 'Planner agent: decomposing into 4 functional modules...'],
+      ['info', 'Generator agent: writing clean Java with BRR anchors...'],
+      ['info', 'Critic agent: reviewing equivalence against SCG...'],
+      ['warn', 'Critic flagged 1 edge case — regenerating with fix...'],
+      ['key',  'First-pass equivalence: 91.4%'],
+      ['ok',   '68 lines of modern Java generated'],
+    ]
+  },
+  { id: 's4', name: 'AI test suite generation', sub: 'Automated test case synthesis', dur: 5000,
+    logs: [
+      ['info', 'Deriving test vectors from BRR boundary conditions...'],
+      ['info', 'Synthesising equivalence checks against original output...'],
+      ['key',  '11 test cases generated (10 pass, 1 skipped edge case)'],
+      ['ok',   'Code coverage: 87.3% — no manual tests written'],
+    ]
+  },
+  { id: 's5', name: 'Equivalence validation', sub: 'Side-by-side output comparison', dur: 3000,
+    logs: [
+      ['info', 'Running 10 passing test cases against both implementations...'],
+      ['info', 'Comparing outputs with decimal precision tolerance 0.001...'],
+      ['key',  'All 10 tests: COBOL output ≡ Java output'],
+      ['ok',   'Validation passed — modernization certified ✓'],
+    ]
+  },
+];
+
+let currentLang = 'cobol';
+let currentTarget = 'java';
+let running = false;
+
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.className = 'lang-btn');
+  event.target.className = `lang-btn active-${lang}`;
+  document.getElementById('inputTag').textContent = lang.toUpperCase();
+  document.getElementById('inputTag').className = `panel-tag tag-${lang === 'pli' ? 'cobol' : lang === 'rpg' ? 'java' : 'cobol'}`;
+  document.getElementById('langLabel').textContent = `${lang.toUpperCase()} · EBCDIC`;
+  const lines = SAMPLES[lang].split('\n').length;
+  document.getElementById('lineCount').textContent = `${lines} lines`;
+  document.getElementById('codeInput').value = SAMPLES[lang];
+  updateGutter();
+  resetOutput();
+}
+
+function setTarget(tgt) {
+  currentTarget = tgt;
+  document.getElementById('tgt-java').className = tgt === 'java' ? 'tlang-btn active-java' : 'tlang-btn';
+  document.getElementById('tgt-python').className = tgt === 'python' ? 'tlang-btn active-python' : 'tlang-btn';
+}
+
+function updateGutter() {
+  const lines = document.getElementById('codeInput').value.split('\n').length;
+  const g = document.getElementById('lineGutter');
+  let h = '';
+  for (let i = 1; i <= lines; i++) h += i + '\n';
+  g.textContent = h;
+  document.getElementById('lineCount').textContent = `${lines} lines`;
+}
+
+function resetOutput() {
+  document.getElementById('pipelineArea').innerHTML = `<div class="pipeline-idle" id="idleMsg"><div class="big-icon">⬡</div><p>Paste legacy code on the left, then press <strong>RUN MODERNIZATION</strong>.</p></div>`;
+  document.getElementById('outputTabs').style.display = 'none';
+  document.getElementById('completionBanner').classList.remove('show');
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('pipelineStatus').textContent = 'IDLE';
+  ['brr','code','tests','diff'].forEach(p => { document.getElementById('pane-'+p).innerHTML = ''; document.getElementById('pane-'+p).classList.remove('active'); });
+  document.getElementById('pane-brr').classList.add('active');
+  document.querySelectorAll('.out-tab').forEach((t,i) => t.classList.toggle('active', i===0));
+}
+
+async function runPipeline() {
+  if (running) return;
+  running = true;
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('pipelineStatus').textContent = 'RUNNING';
+  document.getElementById('pipelineStatus').style.color = 'var(--teal)';
+  document.getElementById('idleMsg') && (document.getElementById('pipelineArea').innerHTML = '');
+  document.getElementById('outputTabs').style.display = 'none';
+  document.getElementById('completionBanner').classList.remove('show');
+
+  const totalDur = PIPELINE_STEPS.reduce((a,s) => a + s.dur, 0);
+  let elapsed = 0;
+
+  for (let i = 0; i < PIPELINE_STEPS.length; i++) {
+    const step = PIPELINE_STEPS[i];
+    const card = document.createElement('div');
+    card.className = 'step-card active';
+    card.id = step.id;
+    card.innerHTML = `
+      <div class="step-header" onclick="toggleBody('${step.id}')">
+        <div class="step-icon">↻</div>
+        <div class="step-meta">
+          <div class="step-name">Stage ${i+1} · ${step.name}</div>
+          <div class="step-sub">${step.sub}</div>
+        </div>
+        <div class="step-time" id="${step.id}-time">running…</div>
+      </div>
+      <div class="step-body visible" id="${step.id}-body">
+        <div class="step-log" id="${step.id}-log"></div>
+      </div>`;
+    document.getElementById('pipelineArea').appendChild(card);
+    card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+
+    const logEl = document.getElementById(`${step.id}-log`);
+    const logDelay = step.dur / (step.logs.length + 1);
+    for (let j = 0; j < step.logs.length; j++) {
+      await sleep(logDelay);
+      const [type, msg] = step.logs[j];
+      const line = document.createElement('div');
+      line.className = `log-line log-${type}`;
+      const prefix = type === 'ok' ? '✓ ' : type === 'warn' ? '⚠ ' : type === 'key' ? '◆ ' : '· ';
+      line.textContent = prefix + msg;
+      logEl.appendChild(line);
+    }
+    await sleep(logDelay);
+
+    elapsed += step.dur;
+    const pct = Math.round(elapsed / totalDur * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    card.className = 'step-card done';
+    document.getElementById(`${step.id}-icon`) && (document.getElementById(`${step.id}-icon`).textContent = '✓');
+    card.querySelector('.step-icon').textContent = '✓';
+    card.querySelector('.step-icon').style.animation = 'none';
+    document.getElementById(`${step.id}-time`).textContent = (step.dur/1000).toFixed(1) + 's';
+  }
+
+  buildOutputs();
+
+  document.getElementById('outputTabs').style.display = 'flex';
+  document.getElementById('completionBanner').classList.add('show');
+  const tc = TEST_DATA[currentLang];
+  const passed = tc.filter(t => t.pass && !t.skip).length;
+  document.getElementById('finalStats').textContent = `${BRR_DATA[currentLang].length} rules extracted · ${passed}/${tc.length} tests passing · 87% coverage`;
+  document.getElementById('pipelineStatus').textContent = 'COMPLETE';
+  document.getElementById('pipelineStatus').style.color = 'var(--green)';
+  document.getElementById('runBtn').disabled = false;
+  running = false;
+}
+
+function buildOutputs() {
+  // BRR
+  const rules = BRR_DATA[currentLang];
+  let brrHtml = `<div class="brr-section"><div class="brr-title">Business Rule Repository — ${currentLang.toUpperCase()} · ${rules.length} rules extracted</div>`;
+  rules.forEach(r => {
+    brrHtml += `<div class="brr-rule"><span class="rule-conf">${r.conf}</span><div class="rule-id">${r.id}</div>${r.rule}</div>`;
+  });
+  brrHtml += `</div><div class="brr-section"><div class="brr-title" style="color:var(--teal)">BRR value: first time business logic is human-readable</div><div class="brr-rule" style="border-left-color:var(--teal);color:var(--muted2);font-size:11px">These rules are now available to compliance, audit, and business teams — not just developers. Companies have told us this is the first time they have ever had their business logic documented in a language their business teams can actually read.</div></div>`;
+  document.getElementById('pane-brr').innerHTML = brrHtml;
+  document.getElementById('brrCount').textContent = rules.length;
+
+  // Code
+  const codeMap = currentTarget === 'java' ? JAVA_OUTPUT : PYTHON_OUTPUT;
+  const code = codeMap[currentLang];
+  const lang = currentTarget === 'java' ? 'Java 17' : 'Python 3.11';
+  const tagColor = currentTarget === 'java' ? 'var(--blue)' : 'var(--green)';
+  document.getElementById('pane-code').innerHTML = `
+    <div class="code-out-header">
+      <span class="code-out-lang">${lang} · Cloud-native · Spring Boot ready</span>
+      <button class="copy-btn" onclick="copyCode()">copy</button>
+    </div>
+    <div class="code-block">${code}</div>`;
+
+  // Tests
+  const tests = TEST_DATA[currentLang];
+  const passed = tests.filter(t => t.pass && !t.skip).length;
+  const skipped = tests.filter(t => t.skip).length;
+  let testsHtml = `<div class="test-summary">
+    <div class="test-stat pass"><div class="val">${passed}</div><div class="lbl">PASSED</div></div>
+    <div class="test-stat warn"><div class="val">${skipped}</div><div class="lbl">SKIPPED</div></div>
+    <div class="test-stat info"><div class="val">${tests.length}</div><div class="lbl">TOTAL</div></div>
+  </div>
+  <div style="margin-bottom:14px">
+    <div class="brr-title" style="margin-bottom:8px">Coverage by module</div>`;
+  const modules = [
+    { name: 'Decision logic', pct: 94 }, { name: 'Data validation', pct: 89 },
+    { name: 'Boundary conditions', pct: 87 }, { name: 'Error handling', pct: 72 }
+  ];
+  modules.forEach(m => {
+    testsHtml += `<div class="coverage-row"><span class="coverage-label">${m.name}</span><div class="coverage-bar-wrap"><div class="coverage-bar" style="width:${m.pct}%"></div></div><span class="coverage-pct">${m.pct}%</span></div>`;
+  });
+  testsHtml += `</div>`;
+  tests.forEach(t => {
+    const cls = t.skip ? 'tc-skip' : 'tc-pass';
+    const lbl = t.skip ? 'SKIP' : 'PASS';
+    testsHtml += `<div class="test-case"><span class="tc-status ${cls}">${lbl}</span><span class="tc-name">${t.name}</span><span class="tc-time">${t.time}</span></div>`;
+  });
+  document.getElementById('pane-tests').innerHTML = testsHtml;
+  document.getElementById('testCount').textContent = tests.length;
+
+  // Before/After diff
+  const srcLines = SAMPLES[currentLang].split('\n').slice(0, 20);
+  let diffHtml = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div><div class="brr-title" style="margin-bottom:6px">Before — ${currentLang.toUpperCase()}</div>
+    <div class="code-block" style="font-size:10px;line-height:1.7;color:var(--muted2)">`;
+  srcLines.forEach((l,i) => { diffHtml += `<span style="color:var(--muted);margin-right:8px">${i+1}</span>${escHtml(l)}\n`; });
+  diffHtml += `<span style="color:var(--muted)">... ${SAMPLES[currentLang].split('\n').length - 20} more lines</span></div></div>
+    <div><div class="brr-title" style="margin-bottom:6px;color:var(--green)">After — ${currentTarget === 'java' ? 'Java 17' : 'Python 3.11'}</div>
+    <div class="code-block" style="font-size:10px;line-height:1.7">${codeMap[currentLang]}</div></div>
+  </div>
+  <div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+    <div class="test-stat pass"><div class="val">91%</div><div class="lbl">EQUIVALENCE</div></div>
+    <div class="test-stat info"><div class="val">68%</div><div class="lbl">LESS EFFORT</div></div>
+    <div class="test-stat warn"><div class="val">74%</div><div class="lbl">FEWER DEFECTS</div></div>
+  </div>`;
+  document.getElementById('pane-diff').innerHTML = diffHtml;
+}
+
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toggleBody(id) {
+  const b = document.getElementById(id + '-body');
+  b.classList.toggle('visible');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.output-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.out-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('pane-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function copyCode() {
+  const el = document.querySelector('#pane-code .code-block');
+  navigator.clipboard.writeText(el.innerText).catch(() => {});
+  event.target.textContent = 'copied!';
+  setTimeout(() => event.target.textContent = 'copy', 1200);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Init
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('codeInput').value = SAMPLES.cobol;
+  updateGutter();
+});
+</script>
+</body>
+</html>
